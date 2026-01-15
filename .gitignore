@@ -1,0 +1,65 @@
+# Docker & Data persistence
+data/
+weights/
+infra/data/
+endfb-vii.1-hdf5/
+wandb/
+**/__pycache__/
+
+# Logs and debug files
+*.log
+api_debug.log
+api_debug_v2.log
+api_fallback.log
+api_fast.log
+api_final.log
+api_prod.log
+rag_crash.log
+rag_debug.log
+rag_final.log
+rag_log.txt
+rag_monitor*.log
+rag_utf8_v2.log
+compile.log
+full_crash.txt
+api_logs.txt
+build_log.txt
+rag_logs.txt
+webfetch_logs.txt
+
+# Results and temp data
+infra/rag_result.json
+infra/webfetch_result.json
+jobs_data/
+tmp_*.py
+tmp_*.txt
+
+# Node.js (Next.js UI)
+apps/ui/node_modules/
+apps/ui/.next/
+apps/ui/next-env.d.ts
+apps/ui/tsconfig.tsbuildinfo
+.next/
+node_modules/
+
+# Environment variables (Sensitive)
+.env
+.env.local
+infra/.env
+apps/ui/.env.local
+
+# Python environment
+.venv/
+env/
+venv/
+.env/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,347 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://vectordb:6333
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "uvicorn", "apps.api.app:app", "--host", "0.0.0.0", "--port", "8080" ]
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+      - vectordb
+      - db
+      - minio
+
+  ui:
+    build:
+      context: ../apps/ui
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  gradio-demo:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      API_URL: http://api:8080
+      GRADIO_SERVER_NAME: "0.0.0.0"
+      GRADIO_SERVER_PORT: "7860"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/ui/gradio_demo.py" ]
+    ports:
+      - "7860:7860"
+    depends_on:
+      - api
+
+  vectordb:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - ../data/qdrant:/qdrant/storage
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lfrdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - ../data/postgres:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ../data/minio:/data
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  serving:
+    build:
+      context: ..
+      dockerfile: apps/serving/Dockerfile
+    env_file:
+      - ../.env
+    ports:
+      - "9090:9090"
+    environment:
+      BASE_MODEL: ${BASE_MODEL}
+      HF_TOKEN: ${HF_TOKEN}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+      HF_HOME: /app/weights/hf_cache
+    volumes:
+      - ../shared:/app/shared
+      - ../configs:/app/configs
+      - ../weights:/app/weights
+    depends_on:
+      - minio
+
+  # ---------- Workers ----------
+  worker-ingestion:
+    build:
+      context: ..
+      dockerfile: apps/workers/ingestion/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://vectordb:6333
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/ingestion/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+      - api
+
+  worker-webfetch:
+    build:
+      context: ..
+      dockerfile: apps/workers/webfetch/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://vectordb:6333
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      EMBED_MODEL: intfloat/e5-base-v2
+      WEBFETCH_MAX_PDF_BYTES: 26214400
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/webfetch/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+      - vectordb
+
+  worker-normalization:
+    build:
+      context: ..
+      dockerfile: apps/workers/normalization/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/normalization/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+
+  worker-rag:
+    build:
+      context: ..
+      dockerfile: apps/workers/rag/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://vectordb:6333
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      EMBED_MODEL: intfloat/e5-base-v2
+      RERANK_MODEL: BAAI/bge-reranker-base
+      RAG_TOPK: "8"
+      RERANK_TOPK: "5"
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/rag/worker.py" ]
+    depends_on:
+      - redis
+      - vectordb
+
+  worker-synthdata:
+    build:
+      context: ..
+      dockerfile: apps/workers/synthdata/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/synthdata/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+
+  worker-dq:
+    build:
+      context: ..
+      dockerfile: apps/workers/dq/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/dq/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+
+  # IMPORTANT: simulation pe OpenMC (în Dockerfile-ul worker-ului pornește de pe imaginea openmc/openmc)
+  worker-simulation:
+    build:
+      context: ..
+      dockerfile: apps/workers/simulation/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/simulation/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+
+  worker-training:
+    build:
+      context: ..
+      dockerfile: apps/workers/training/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/training/worker.py" ]
+    depends_on:
+      - minio
+      - redis
+
+  worker-curation:
+    build:
+      context: ..
+      dockerfile: apps/workers/curation/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/curation/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+
+  worker-eval:
+    build:
+      context: ..
+      dockerfile: apps/workers/eval/Dockerfile
+    environment:
+      PYTHONPATH: /app
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minio
+      MINIO_SECRET_KEY: minio12345
+      MINIO_SECURE: "0"
+      PYTHONIOENCODING: "UTF-8"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /app
+    volumes:
+      - ..:/app:rw
+    command: [ "python", "apps/workers/eval/worker.py" ]
+    depends_on:
+      - redis
+      - minio
+
+networks:
+  default:
+    name: lfr-ai-net

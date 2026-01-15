@@ -1,0 +1,12 @@
+target_table: "lfr_parameters"   # va cauta processed/tables/lfr_parameters.csv ca referinta
+samples: 1000
+primary_keys: ["run_id"]
+
+conditioning:
+  fixed: {}                      # ex: {"material":"lead"}
+
+constraints:
+  bounds:
+    core_temp_C: [550, 800]
+    flow_velocity_m_s: [0.3, 1.5]
+    power_MW: [20, 150]

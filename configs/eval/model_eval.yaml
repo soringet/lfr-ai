@@ -1,0 +1,8 @@
+dataset:
+  bucket: "${MINIO_BUCKET_PROCESSED}"
+  object: "eval/qa_model.jsonl"  # {"instruction": "...", "input":"", "reference": "..."}
+eval:
+  max_examples: 500
+output:
+  bucket: "${MINIO_BUCKET_PROCESSED}"
+  prefix: "eval/results/"

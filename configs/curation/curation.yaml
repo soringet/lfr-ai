@@ -1,0 +1,21 @@
+input:
+  text_bucket: "${MINIO_BUCKET_PROCESSED}"
+  text_prefix: "text/"
+  tables_bucket: "${MINIO_BUCKET_PROCESSED}"
+  tables_object: "tables/lfr_parameters.csv"
+curation:
+  max_docs: 30
+  max_questions_per_doc: 5
+  min_paragraph_chars: 400
+  max_paragraph_chars: 1600
+  table_qa: true
+  table_questions: 5
+  extract_citations: true
+  citation_span_chars: 240         # lungime maxima citat exact
+  min_quote_chars: 60              # nu include citate prea scurte
+output:
+  bucket: "${MINIO_BUCKET_PROCESSED}"
+  prefix: "instruct/"
+metadata:
+  domain: "lfr"
+  source_required: true

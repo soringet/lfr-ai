@@ -1,0 +1,69 @@
+# Python
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+**/*.so
+.Python
+**/*.egg-info
+dist
+build
+**/*.egg
+
+# Virtual environments
+**/venv
+**/env
+**/ENV
+**/.venv
+
+# Node
+**/node_modules
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/.next
+**/out
+
+# IDEs
+**/.vscode
+**/.idea
+**/*.swp
+**/*.swo
+**/*~
+
+# OS
+**/.DS_Store
+**/Thumbs.db
+
+# Git
+**/.git
+**/.gitignore
+**/.gitattributes
+
+# Environment
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Data & Logs (Large)
+**/data
+**/weights
+**/endfb-vii.1-hdf5
+**/wandb
+**/jobs_data
+**/models
+**/*.h5
+**/*.tar.gz
+**/*.log
+**/*.csv
+**/*.pdf
+**/*.json
+!**/package.json
+
+# Docker
+**/.dockerignore
+**/Dockerfile*
+**/docker-compose*.yml
+
+# Documentation
+**/*.md
+**/docs

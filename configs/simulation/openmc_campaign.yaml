@@ -1,0 +1,29 @@
+campaign_name: "openmc_lfr_sweep_v1"
+geometry_variant: "core_simple_hex"
+
+materials:
+  lead:
+    density_g_cm3: 10.0
+    o2_ppm: [5]
+  fuel:
+    enrichment_pct: [12.0]
+
+parameters:
+  core_temp_C: [650, 700, 750]
+  flow_velocity_m_s: [0.8, 1.0]
+  power_MW: [100, 150]
+
+runs:
+  repeats: 1
+  output_prefix: "openmc/campaign_v1/"
+
+openmc_input:
+  geometry:
+    pitch_cm: 1.2
+    fuel_radius_cm: 0.35
+    height_cm: 50.0
+  settings:
+    run_mode: eigenvalue
+    batches: 50
+    inactive: 10
+    particles: 10000

@@ -1,0 +1,29 @@
+base_model: "${BASE_MODEL}"
+hf_token_env: "HF_TOKEN"
+strategy: "lora"
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: ["q_proj","v_proj","k_proj","o_proj"]
+
+train:
+  max_steps: 400
+  per_device_batch_size: 2
+  grad_accum: 8
+  lr: 2e-5
+  warmup_steps: 50
+  eval_every: 200
+  save_every: 200
+  num_proc: 2
+  max_examples: 2000
+
+data:
+  instruct_bucket: "${MINIO_BUCKET_PROCESSED}"
+  instruct_prefix: "instruct/"
+  take_latest_files: 5
+
+output:
+  bucket: "${MINIO_BUCKET_SIMS}"
+  prefix: "models/lora-v1/"

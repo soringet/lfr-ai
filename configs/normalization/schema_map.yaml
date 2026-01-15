@@ -1,0 +1,23 @@
+output_bucket: processed
+output_object: "tables/lfr_parameters.csv"
+
+
+columns:
+  run_id: []
+  core_temp_C: ["core_temp_c", "temp_core_c", "core_temperature", "t_core"]
+  flow_velocity_m_s: ["flow_velocity", "velocity_m_s", "coolant_flow_mps", "flow_mps"]
+  power_MW: ["power", "thermal_power_mw", "p_mw"]
+  material: ["mat", "coolant", "material_type"]
+
+defaults:
+  material: "lead"
+
+rules:
+  bounds:
+    core_temp_C: [550, 800]
+    flow_velocity_m_s: [0.3, 2.0]
+    power_MW: [10, 300]
+  drop_if_missing_any:
+    - core_temp_C
+    - flow_velocity_m_s
+    - power_MW

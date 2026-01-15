@@ -1,0 +1,5 @@
+k: 5
+pairs_key: "eval/rag/pairs.csv"
+results_key: "eval/rag/results.csv"
+qa_key: "eval/qa/qa.csv"
+pred_key: "eval/qa/pred.csv"
